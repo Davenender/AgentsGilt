@@ -120,6 +120,9 @@ test("Etappe 5: Schule eintragen, Stoppuhr, Abfrage, Anzeigen", async () => {
   const { briefLesen, ZEIG_VORLAGEN } = await import("../lib/luca-logik.ts");
   assert.deepEqual(briefAus("schule_eintragen", { was: "hausaufgabe", fach: "Mathe", text: "S. 12 Nr. 3", bis: "morgen" }, "s"), { typ: "schuldaten", was: "hausaufgabe", fach: "Mathe", text: "S. 12 Nr. 3", bis: "morgen" });
   assert.deepEqual(briefAus("schule_eintragen", { was: "note", fach: "Bio", art: "klausur", punkte: 11 }, "s"), { typ: "schuldaten", was: "note", fach: "Bio", art: "klausur", punkte: 11 });
+  // 28.11. (P5): Fehlen ansagen und „fällt aus“ auch am Telefon
+  assert.deepEqual(briefAus("schule_eintragen", { was: "fehle", bis: "morgen", text: "krank" }, "s"), { typ: "schuldaten", was: "fehle", text: "krank", bis: "morgen" });
+  assert.deepEqual(briefAus("schule_eintragen", { was: "ausfall", bis: "Montag", fach: "Mathe" }, "s"), { typ: "schuldaten", was: "ausfall", fach: "Mathe", bis: "Montag" });
   assert.deepEqual(briefAus("schule_eintragen", { was: "lernthemen", fach: "Mathe", klausur: "02.12.", themen: ["Ableitungen", "Integrale"] }, "s"), { typ: "schuldaten", was: "lernthemen", fach: "Mathe", klausur: "02.12.", themen: ["Ableitungen", "Integrale"] });
   assert.equal(briefAus("schule_eintragen", { was: "quatsch" }, "s"), null);
   assert.deepEqual(briefAus("lernen", { aktion: "start", fach: "Bio" }, "s"), { typ: "lernen", aktion: "start", fach: "Bio" });
