@@ -152,6 +152,7 @@ test("tankstelle_suchen wird ein Alltags-Brief „tanken“ mit Sorte", async ()
   const { briefAus, LUCA_WERKZEUGE } = await import("../lib/luca-logik.ts");
   assert.deepEqual(briefAus("tankstelle_suchen", {}, ""), { typ: "alltag", was: "tanken", text: "diesel" });
   assert.deepEqual(briefAus("tankstelle_suchen", { sorte: "e10" }, ""), { typ: "alltag", was: "tanken", text: "e10" });
+  assert.deepEqual(briefAus("tankstelle_suchen", { ziel: "Quirin" }, ""), { typ: "alltag", was: "tanken", text: "diesel", ziel: "Quirin" });
   const w = (LUCA_WERKZEUGE as unknown as { function?: { name?: string; description?: string } }[]).find((x) => x.function?.name === "tankstelle_suchen");
   assert.match(w?.function?.description ?? "", /Diesel/);
 });

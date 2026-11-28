@@ -316,7 +316,11 @@ export function briefAus(werkzeug: string, args: Record<string, unknown>, stand:
   if (werkzeug === "heute_besprochen") return { typ: "alltag", was: "besprochen" };
   if (werkzeug === "claude_limit") return { typ: "alltag", was: "limit" };
   // 18.11.: günstige Tankstelle (Standard Diesel)
-  if (werkzeug === "tankstelle_suchen") return { typ: "alltag", was: "tanken", text: args.sorte === "e10" || args.sorte === "e5" ? args.sorte : "diesel" };
+  // W4 (28.11.): mit Ziel („auf dem Weg zu Quirin“) sucht die Zentrale entlang der Strecke
+  if (werkzeug === "tankstelle_suchen") {
+    const ziel = kurzText(args.ziel, 80);
+    return { typ: "alltag", was: "tanken", text: args.sorte === "e10" || args.sorte === "e5" ? args.sorte : "diesel", ...(ziel ? { ziel } : {}) };
+  }
   // ── Etappe 7
   if (werkzeug === "team_aufgabe") {
     const wer = kurzText(args.wer, 40);
@@ -827,7 +831,7 @@ const WERKZEUGE_LIVE = [
   fn("punkt_erledigt", "David sagt, einer seiner offenen Punkte ist erledigt („das mit GitHub ist erledigt“, „die Vapi-Karte hab ich eingetragen“). Hakt ihn in der Zentrale ab. Seine offenen Punkte stehen im Wissen.", { punkt: txt("Stichworte aus dem Punkt") }, ["punkt"]),
   fn("liste", "Einkaufs- oder Merkliste per Zuruf: aktion dazu oder weg (eintraege), leeren, oder schicken (kommt aufs Handy). Ohne eintraege bei dazu: sagt, was draufsteht.", { aktion: { type: "string", enum: ["dazu", "weg", "leeren", "schicken"] }, name: txt("Name der Liste, Standard Einkauf"), eintraege: { type: "array", items: { type: "string" } } }, ["aktion"]),
   fn("diktat", "David diktiert einen Text, den er selbst irgendwo einfügt (Mail, Notiz, andere App). Formulier ihn sauber in Davids Ton und schreib ihn hier ganz hin; er kommt pur aufs Handy zum Kopieren. Für einen WhatsApp-Kontakt nimm stattdessen nachschauen (an wen und was drinstehen soll): Dann kommt der Entwurf mit Link, der den Chat öffnet. Luca schickt nie selbst etwas an andere.", { text: txt("Der fertige Text") }, ["text"]),
-  fn("tankstelle_suchen", "Günstigste offene Tankstelle in Davids Nähe mit Preis, Entfernung und Route über Apple Karten; kommt auch per iMessage. Standard Diesel; Super E10 (e10) oder Super (e5) nur, wenn David es sagt. Spritpreise darfst du nennen. Das Ergebnis kommt gleich ins Gespräch.", { sorte: { type: "string", enum: ["diesel", "e10", "e5"], description: "Standard diesel" } }),
+  fn("tankstelle_suchen", "Günstigste offene Tankstelle mit Preis und Route über Apple Karten; kommt auch per iMessage. Nennt David ein Ziel („auf dem Weg zu Quirin“, „Richtung Salzburg“), gib es als ziel mit: Dann sucht die Zentrale entlang der ganzen Strecke (auch Österreich) mit wenig Umweg. Ohne Ziel nimmt sie unterwegs das erkannte Ziel, sonst die Nähe. Standard Diesel; Super E10 (e10) oder Super (e5) nur, wenn David es sagt. Spritpreise darfst du nennen. Das Ergebnis kommt gleich ins Gespräch.", { sorte: { type: "string", enum: ["diesel", "e10", "e5"], description: "Standard diesel" }, ziel: { type: "string", description: "Ziel der Fahrt, wenn David eins nennt (Ort, Person mit Adresse oder Adresse; weite Ziele mit Land, z. B. Salzburg, Österreich)" } }),
   fn("karte_schicken", "Schickt David Adresse und Karten-Link zum Ziel aufs Handy (Apple Karten mit Wegbeschreibung). Auch für „schick mir die Adresse vom Gym“: Davids Orte aus dem Adressbuch kommen mit genauer Adresse.", { ziel: txt("Ziel, Name oder Adresse"), modus: { type: "string", enum: ["auto", "bahn", "zu_fuss"] } }, ["ziel"]),
   fn("sprachnachricht", "Schickt David etwas als Sprachnachricht aufs Handy, wenn er lieber hört als liest.", { text: txt("Was gesagt werden soll, kurz") }, ["text"]),
   fn("gewohnheit", "Zählt Gewohnheiten: was (Wasser, Gym, Lernen, Lesen …) und anzahl (Standard 1). Ohne was: sagt, was heute gezählt ist. Gym zählt auch von selbst über den Standort.", { was: txt("Gewohnheit"), anzahl: { type: "number" } }),
