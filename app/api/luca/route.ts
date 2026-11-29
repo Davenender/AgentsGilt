@@ -245,6 +245,15 @@ async function vonDerZentrale(req: Request, aktion: string | null) {
       const ids = Array.isArray(body.ids) ? body.ids.filter((x): x is string => typeof x === "string") : [];
       return NextResponse.json({ markiert: await markiereAbgeholt(ids) });
     }
+    // Stream Deck S7 (29.11.): Zeitblock der Stempeluhr → Notion „Arbeitszeiten“
+    if (aktion === "arbeitszeit") {
+      const { pruefeArbeitszeit } = await import("@/lib/arbeitszeit");
+      const a = pruefeArbeitszeit(body);
+      if ("fehler" in a) return NextResponse.json({ error: a.fehler }, { status: 400 });
+      const { legeArbeitszeitAn } = await import("@/lib/notion-api");
+      const r = await legeArbeitszeitAn(a);
+      return NextResponse.json(r, { status: r.ok ? 200 : 502 });
+    }
     if (aktion === "lagebericht") {
       const text = typeof body.text === "string" ? body.text.slice(0, 12_000) : ""; // 28.11.: wird in Teilen gespeichert (vorher 1.700)
       const stand = typeof body.stand === "string" && !Number.isNaN(Date.parse(body.stand)) ? body.stand : new Date().toISOString();

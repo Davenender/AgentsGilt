@@ -684,6 +684,21 @@ export async function arbeitszeitenSeit(seit: string): Promise<{ id: string; ers
   }
 }
 
+/** Stream Deck S7 (29.11.): fertiger Zeitblock der Stempeluhr als Zeile in „Arbeitszeiten“ (als Bot, Wer = David). */
+export async function legeArbeitszeitAn(a: import("@/lib/arbeitszeit").Arbeitszeit): Promise<{ ok: true; id: string } | { ok: false; grund: string }> {
+  const token = process.env.NOTION_TOKEN?.trim();
+  if (!token) return { ok: false, grund: "NOTION_TOKEN fehlt" };
+  const { arbeitszeitSeite } = await import("@/lib/arbeitszeit");
+  const { davidNotion } = await import("@/lib/notion-sperre-anwenden");
+  try {
+    const res = await fetch("https://api.notion.com/v1/pages", { method: "POST", headers: kopf(token), body: JSON.stringify(arbeitszeitSeite(ARBEITSZEITEN_DB, a, davidNotion())), signal: AbortSignal.timeout(15_000) });
+    if (!res.ok) return { ok: false, grund: `Notion HTTP ${res.status}` };
+    return { ok: true, id: ((await res.json()) as { id: string }).id };
+  } catch {
+    return { ok: false, grund: "Notion nicht erreichbar" };
+  }
+}
+
 /** Legt eine Seite in den Papierkorb (nie endgültig löschen). */
 export async function inPapierkorb(seitenKennung: string): Promise<boolean> {
   const token = process.env.NOTION_TOKEN?.trim();
