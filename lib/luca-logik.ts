@@ -135,7 +135,7 @@ export type Brief =
   /** Etappe 9: Luca selbst */
   | { typ: "selbst"; was: "vorliebe" | "vergessen" | "weiss" | "woche" | "heute" | "check" | "punkt_erledigt"; text?: string }
   /** Etappe 8: Alltag */
-  | { typ: "alltag"; was: "liste" | "diktat" | "karte" | "sprache" | "gewohnheit" | "geburtstag" | "notfall" | "notfallkontakt" | "wo_war_ich" | "geparkt" | "frei" | "besprochen" | "limit" | "tanken" | "tagesplan" | "termin" | "verschieben" | "loeschen" | "person"; name?: string; aktion?: "dazu" | "weg" | "leeren" | "schicken"; eintraege?: string[]; text?: string; ziel?: string; modus?: "auto" | "bahn" | "zu_fuss"; anzahl?: number; datum?: string; weg?: boolean; nummer?: string; tag?: string; uhrzeit?: string; tage?: number; erinnern?: boolean; wie?: string; schicken?: boolean; /** N5 */ titel?: string; minuten?: number; ort?: string; /** M6 */ offen?: string; erledigt?: string; /** 26.11.: verschieben – neues Ende, anderer Tag */ bis?: string; neuerTag?: string }
+  | { typ: "alltag"; was: "liste" | "diktat" | "karte" | "sprache" | "gewohnheit" | "geburtstag" | "notfall" | "notfallkontakt" | "wo_war_ich" | "wege" | "wege_bei" | "geparkt" | "frei" | "besprochen" | "limit" | "tanken" | "tagesplan" | "termin" | "verschieben" | "loeschen" | "person"; name?: string; aktion?: "dazu" | "weg" | "leeren" | "schicken"; eintraege?: string[]; text?: string; ziel?: string; modus?: "auto" | "bahn" | "zu_fuss"; anzahl?: number; datum?: string; weg?: boolean; nummer?: string; tag?: string; uhrzeit?: string; tage?: number; erinnern?: boolean; wie?: string; schicken?: boolean; /** N5 */ titel?: string; minuten?: number; ort?: string; /** M6 */ offen?: string; erledigt?: string; /** 26.11.: verschieben – neues Ende, anderer Tag */ bis?: string; neuerTag?: string }
   /** Etappe 7: Agents Gilt II und Team */
   | { typ: "teamaufgabe"; wer: string; was: string; bis?: string; erledigt?: boolean }
   | { typ: "teamnachricht"; wer: string; text: string }
@@ -273,6 +273,19 @@ export function briefAus(werkzeug: string, args: Record<string, unknown>, stand:
     if (args.geparkt === true) return { typ: "alltag", was: "geparkt" };
     const uhrzeit = kurzText(args.uhrzeit, 5);
     return uhrzeit ? { typ: "alltag", was: "wo_war_ich", tag: kurzText(args.tag, 10) || "heute", uhrzeit } : null;
+  }
+  // K3 (30.11., Davids OK): Wege und Orte über eine Zeitspanne – die Zentrale rechnet die Antwort aus den gespeicherten Wegen
+  if (werkzeug === "wege") {
+    const zeit = (x: unknown) => { const t = kurzText(x, 5); return /^\d{1,2}([:.]\d{2})?$/.test(t) ? t : ""; };
+    const von = zeit(args.von);
+    const bis = zeit(args.bis);
+    return { typ: "alltag", was: "wege", tag: kurzText(args.tag, 10) || "heute", ...(von ? { uhrzeit: von } : {}), ...(bis ? { bis } : {}), ...(args.schicken === true ? { schicken: true } : {}) };
+  }
+  if (werkzeug === "wege_bei") {
+    const name = kurzText(args.ort, 60);
+    if (!name) return null;
+    const tage = Number(args.tage);
+    return { typ: "alltag", was: "wege_bei", name, tage: Number.isFinite(tage) ? Math.max(1, Math.min(365, Math.round(tage))) : 30, ...(args.schicken === true ? { schicken: true } : {}) };
   }
   if (werkzeug === "freie_zeiten") return { typ: "alltag", was: "frei", tage: Number.isFinite(Number(args.tage)) ? Math.max(1, Math.min(14, Math.round(Number(args.tage)))) : 7 };
   // N3 (18.11.): „Plan mir morgen“ – die Zentrale rechnet den Tagesplan mit festen Zeiten
@@ -838,6 +851,8 @@ const WERKZEUGE_LIVE = [
   fn("geburtstag", "Geburtstag merken (name, datum wie 21.11.), mit weg true entfernen, ohne Angaben: wer bald Geburtstag hat. Luca erinnert 7 Tage vorher, am Vortag und am Tag.", { name: txt("Name"), datum: txt("Tag und Monat, zum Beispiel 21.11."), weg: { type: "boolean" } }),
   fn("notfall", "Notfall: schickt David seinen Notfallkontakt und seinen Standort aufs Handy. Mit kontakt_name und kontakt_nummer wird der Notfallkontakt eingetragen. Im echten Notfall immer zuerst 112.", { kontakt_name: txt("Nur zum Eintragen: Name"), kontakt_nummer: txt("Nur zum Eintragen: Nummer") }),
   fn("wo_war_ich", "Davids eigener Standort-Verlauf (drei Tage): wo er an einem Tag um eine Uhrzeit war, oder mit geparkt true, wo seine letzte Fahrt endete.", { tag: txt("heute, gestern oder vorgestern"), uhrzeit: txt("HH:MM"), geparkt: { type: "boolean" } }),
+  fn("wege", "Davids Wege und Orte über eine Zeitspanne („Wo war ich gestern zwischen 13 und 18 Uhr?“, „Wie war mein Schulweg heute?“, „Wo war ich am Samstag?“): Orte mit Uhrzeit und Dauer, Wege zu Fuß, mit Rad oder Auto mit Strecke. Ohne von und bis der ganze Tag. Das Ergebnis kommt gleich ins Gespräch; erzähl es in eigenen Worten, kurz, ohne den Link vorzulesen. schicken true, wenn David es mit Kartenbild aufs Handy will.", { tag: txt("heute, gestern, vorgestern, JJJJ-MM-TT oder TT.MM."), von: txt("Beginn HH:MM, leer für den ganzen Tag"), bis: txt("Ende HH:MM, leer für den ganzen Tag"), schicken: { type: "boolean" } }),
+  fn("wege_bei", "Wann und wie oft David an einem Ort oder bei einer Person war („Wann war ich bei Max?“, „Wie oft war ich diesen Monat im Gym?“). Das Ergebnis kommt gleich ins Gespräch. schicken true, wenn David es aufs Handy will.", { ort: txt("Ort oder Person, wie David sie nennt"), tage: { type: "number", description: "Wie viele Tage zurück, Standard 30" }, schicken: { type: "boolean" } }, ["ort"]),
   fn("tagesplan", "„Plan mir morgen“, „Plan mir den Tag“ oder „den Nachmittag“: Die Zentrale rechnet Davids Tag mit festen Zeiten (Schule mit Ausfall, wann er los muss, Termine mit Losfahrzeit, Hausaufgaben, Lernblock aus dem Lernplan, was frei ist). Erfinde keine Zeiten, warte auf das Ergebnis; es kommt gleich ins Gespräch. erinnern true, wenn David an Lernblock und Hausaufgaben erinnert werden will (wie nachricht statt Anruf), schicken true für den Plan per iMessage.", { tag: txt("heute, morgen, übermorgen oder JJJJ-MM-TT; Standard morgen"), erinnern: { type: "boolean" }, wie: { type: "string", enum: ["anruf", "nachricht"] }, schicken: { type: "boolean" } }),
   fn("privattermin", "Nennt David einen privaten Termin mit Tag und Uhrzeit („Donnerstag um 4 hab ich Zahnarzt“): Luca fragt zuerst mit Wochentag, Datum und Uhrzeit, ob er ihn eintragen soll. Nach Davids Ja trägt die Zentrale ihn in Davids privaten Apple-Kalender ein (bestaetigt true). „Um 4“ heißt 16 Uhr, außer es passt nur morgens. Das Ergebnis kommt ins Gespräch. Kunden- und Teamtermine mit termin_anlegen.", { titel: txt("Wofür, zum Beispiel Zahnarzt"), datum: txt("JJJJ-MM-TT (oder heute, morgen, Wochentag)"), uhrzeit: txt("HH:MM"), minuten: { type: "number", description: "Dauer, Standard 60" }, ort: txt("Ort, wenn David ihn nennt"), bestaetigt: { type: "boolean", description: "Nur true, wenn David klar zugestimmt hat" } }, ["titel", "datum", "uhrzeit", "bestaetigt"]),
   fn("person_merken", "Erzählt David etwas über eine Person (wer sie ist, was mit ihr offen ist oder dass etwas davon erledigt ist), merkt die Zentrale es sich – ohne Nachfrage, nur Davids eigene Angaben, nichts dazuerfinden. Genau eins von wer, offen oder erledigt.", { name: txt("Name der Person"), wer: txt("Wer die Person ist, zum Beispiel Fotograf für unsere Kunden"), offen: txt("Was mit ihr offen ist"), erledigt: txt("Was davon erledigt ist") }, ["name"]),

@@ -213,12 +213,19 @@ test("Etappe 8: Alltag – Listen, Diktat, Karte, Sprachnachricht, Gewohnheit, G
   assert.deepEqual(ohneZeit(briefAus("wo_war_ich", { tag: "gestern", uhrzeit: "15:00" })), { typ: "alltag", was: "wo_war_ich", tag: "gestern", uhrzeit: "15:00" });
   assert.deepEqual(ohneZeit(briefAus("wo_war_ich", { geparkt: true })), { typ: "alltag", was: "geparkt" });
   assert.deepEqual(ohneZeit(briefAus("freie_zeiten", { tage: 3 })), { typ: "alltag", was: "frei", tage: 3 });
+  // K3 (30.11.): Zeiträume und Orte
+  assert.deepEqual(ohneZeit(briefAus("wege", { tag: "gestern", von: "13:00", bis: "18:00" })), { typ: "alltag", was: "wege", tag: "gestern", uhrzeit: "13:00", bis: "18:00" });
+  assert.deepEqual(ohneZeit(briefAus("wege", { tag: "28.11.", schicken: true })), { typ: "alltag", was: "wege", tag: "28.11.", schicken: true });
+  assert.deepEqual(ohneZeit(briefAus("wege", { von: "gleich", bis: "" })), { typ: "alltag", was: "wege", tag: "heute" });
+  assert.deepEqual(ohneZeit(briefAus("wege_bei", { ort: "Max" })), { typ: "alltag", was: "wege_bei", name: "Max", tage: 30 });
+  assert.deepEqual(ohneZeit(briefAus("wege_bei", { ort: "Gym", tage: 900, schicken: true })), { typ: "alltag", was: "wege_bei", name: "Gym", tage: 365, schicken: true });
+  assert.equal(briefAus("wege_bei", { ort: " " }), null);
   assert.deepEqual(ohneZeit(briefAus("heute_besprochen", {})), { typ: "alltag", was: "besprochen" });
   assert.deepEqual(ohneZeit(briefAus("claude_limit", {})), { typ: "alltag", was: "limit" });
   assert.match(briefText(briefAus("liste", { aktion: "dazu", name: "Einkauf", eintraege: ["Milch"] })!), /Liste/);
   for (const v of ["gewohnheiten", "geburtstage"]) assert.ok((ZEIG_VORLAGEN as readonly string[]).includes(v), v);
   const namen = LUCA_WERKZEUGE.map((w) => w.function.name);
-  for (const n of ["liste", "diktat", "karte_schicken", "sprachnachricht", "gewohnheit", "geburtstag", "notfall", "wo_war_ich", "freie_zeiten", "heute_besprochen", "claude_limit"]) assert.ok(namen.includes(n), n);
+  for (const n of ["liste", "diktat", "karte_schicken", "sprachnachricht", "gewohnheit", "geburtstag", "notfall", "wo_war_ich", "wege", "wege_bei", "freie_zeiten", "heute_besprochen", "claude_limit"]) assert.ok(namen.includes(n), n);
 });
 
 test("Etappe 8: Alltag-Briefe kommen durch den Briefkasten", async () => {
