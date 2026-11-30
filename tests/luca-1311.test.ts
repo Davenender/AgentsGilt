@@ -123,6 +123,8 @@ test("Etappe 5: Schule eintragen, Stoppuhr, Abfrage, Anzeigen", async () => {
   // 28.11. (P5): Fehlen ansagen und „fällt aus“ auch am Telefon
   assert.deepEqual(briefAus("schule_eintragen", { was: "fehle", bis: "morgen", text: "krank" }, "s"), { typ: "schuldaten", was: "fehle", text: "krank", bis: "morgen" });
   assert.deepEqual(briefAus("schule_eintragen", { was: "ausfall", bis: "Montag", fach: "Mathe" }, "s"), { typ: "schuldaten", was: "ausfall", fach: "Mathe", bis: "Montag" });
+  // 30.11.: Ausflug auch am Telefon (keine Fehlstunden-Frage)
+  assert.deepEqual(briefAus("schule_eintragen", { was: "ausflug", bis: "morgen", text: "Wandertag" }, "s"), { typ: "schuldaten", was: "ausflug", text: "Wandertag", bis: "morgen" });
   assert.deepEqual(briefAus("schule_eintragen", { was: "lernthemen", fach: "Mathe", klausur: "02.12.", themen: ["Ableitungen", "Integrale"] }, "s"), { typ: "schuldaten", was: "lernthemen", fach: "Mathe", klausur: "02.12.", themen: ["Ableitungen", "Integrale"] });
   assert.equal(briefAus("schule_eintragen", { was: "quatsch" }, "s"), null);
   assert.deepEqual(briefAus("lernen", { aktion: "start", fach: "Bio" }, "s"), { typ: "lernen", aktion: "start", fach: "Bio" });
